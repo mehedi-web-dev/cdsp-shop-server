@@ -41,10 +41,11 @@ export function parseDurationToMs(duration) {
 }
 
 export function getAuthCookieOptions() {
+  const isProduction = process.env.NODE_ENV === 'production';
   return {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: process.env.COOKIE_SAME_SITE || 'lax',
+    secure: isProduction,
+    sameSite: process.env.COOKIE_SAME_SITE || (isProduction ? 'none' : 'lax'),
     path: '/',
   };
 }
