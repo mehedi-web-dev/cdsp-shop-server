@@ -29,7 +29,7 @@ export async function updateCartItem(req, res) {
   const cart = await cartService.updateCartItemQuantity(
     req.user._id,
     req.params.productId,
-    payload.quantity
+    payload
   );
 
   res.status(200).json({
@@ -40,9 +40,18 @@ export async function updateCartItem(req, res) {
 }
 
 export async function removeCartItem(req, res) {
+  const selectedSize =
+    req.query?.selectedSize ?? req.body?.selectedSize ?? undefined;
+  const selectedColor =
+    req.query?.selectedColor ?? req.body?.selectedColor ?? undefined;
+
   const cart = await cartService.removeCartItem(
     req.user._id,
-    req.params.productId
+    req.params.productId,
+    {
+      ...(selectedSize !== undefined ? { selectedSize: String(selectedSize) } : {}),
+      ...(selectedColor !== undefined ? { selectedColor: String(selectedColor) } : {}),
+    }
   );
 
   res.status(200).json({

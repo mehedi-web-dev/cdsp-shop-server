@@ -105,6 +105,8 @@ export async function createOrderFromCart(userId, { shippingAddress }) {
         image: updatedProduct.images?.[0] || '',
         price: updatedProduct.price,
         quantity: item.quantity,
+        selectedSize: item.selectedSize || '',
+        selectedColor: item.selectedColor || '',
       });
 
       subtotal += updatedProduct.price * item.quantity;

@@ -3,7 +3,96 @@ import Product from '../models/product.model.js';
 import { AppError } from '../utils/appError.js';
 import { assertValidObjectId } from '../utils/slugify.js';
 
-const PRODUCT_POPULATE_FIELDS = 'name slug price compareAtPrice images stock isActive category';
+const PRODUCT_POPULATE_FIELDS =
+  'name slug price compareAtPrice images stock isActive category sizes colors';
+
+function validateAndNormalizeVariant(product, selectedSize = '', selectedColor = '') {
+  const productSizes = Array.isArray(product.sizes) ? product.sizes : [];
+  const productColors = Array.isArray(product.colors) ? product.colors : [];
+
+  let normalizedSize = '';
+  let normalizedColor = '';
+
+  if (productSizes.length > 0) {
+    if (!selectedSize) {
+      throw new AppError('Please select a valid size for this product', 400);
+    }
+    const matchedSize = productSizes.find(
+      (s) => s.toLowerCase() === selectedSize.toLowerCase()
+    );
+    if (!matchedSize) {
+      throw new AppError(
+        `Invalid size "${selectedSize}". Available sizes: ${productSizes.join(', ')}`,
+        400
+      );
+    }
+    normalizedSize = matchedSize;
+  } else if (selectedSize) {
+    throw new AppError('This product does not support size selection', 400);
+  }
+
+  if (productColors.length > 0) {
+    if (!selectedColor) {
+      throw new AppError('Please select a valid color for this product', 400);
+    }
+    const matchedColor = productColors.find(
+      (c) => c.toLowerCase() === selectedColor.toLowerCase()
+    );
+    if (!matchedColor) {
+      throw new AppError(
+        `Invalid color "${selectedColor}". Available colors: ${productColors.join(', ')}`,
+        400
+      );
+    }
+    normalizedColor = matchedColor;
+  } else if (selectedColor) {
+    throw new AppError('This product does not support color selection', 400);
+  }
+
+  return { selectedSize: normalizedSize, selectedColor: normalizedColor };
+}
+
+function findCartItemIndex(cart, productId, selectedSize, selectedColor) {
+  const hasVariantFilter =
+    selectedSize !== undefined || selectedColor !== undefined;
+
+  if (hasVariantFilter) {
+    const targetSize = (selectedSize || '').toLowerCase();
+    const targetColor = (selectedColor || '').toLowerCase();
+
+    return cart.items.findIndex(
+      (item) =>
+        item.product.toString() === productId &&
+        (item.selectedSize || '').toLowerCase() === targetSize &&
+        (item.selectedColor || '').toLowerCase() === targetColor
+    );
+  }
+
+  const matchingIndices = [];
+  cart.items.forEach((item, idx) => {
+    if (item.product.toString() === productId) {
+      matchingIndices.push(idx);
+    }
+  });
+
+  if (matchingIndices.length > 1) {
+    throw new AppError(
+      'Multiple variants of this product exist in your cart. Please specify selectedSize and selectedColor.',
+      400
+    );
+  }
+
+  return matchingIndices[0] ?? -1;
+}
+
+function getOtherVariantQuantity(cart, productId, excludeIndex = -1) {
+  return cart.items.reduce((sum, item, idx) => {
+    if (idx !== excludeIndex && item.product.toString() === productId) {
+      return sum + item.quantity;
+    }
+    return sum;
+  }, 0);
+}
 
 async function formatCart(cart) {
   if (!cart) {
@@ -26,6 +115,8 @@ async function formatCart(cart) {
     cart.items = validItems.map((item) => ({
       product: item.product._id,
       quantity: item.quantity,
+      selectedSize: item.selectedSize || '',
+      selectedColor: item.selectedColor || '',
     }));
     await cart.save();
     await cart.populate({
@@ -50,6 +141,8 @@ async function formatCart(cart) {
     return {
       product: item.product,
       quantity: item.quantity,
+      selectedSize: item.selectedSize || '',
+      selectedColor: item.selectedColor || '',
       lineTotal: Math.round(lineTotal * 100) / 100,
     };
   });
@@ -69,7 +162,10 @@ export async function getCart(userId) {
   return formatCart(cart);
 }
 
-export async function addToCart(userId, { productId, quantity }) {
+export async function addToCart(
+  userId,
+  { productId, quantity, selectedSize = '', selectedColor = '' }
+) {
   assertValidObjectId(productId, 'product');
 
   const product = await Product.findById(productId);
@@ -80,13 +176,22 @@ export async function addToCart(userId, { productId, quantity }) {
     throw new AppError('Product is not available', 400);
   }
 
+  const normalizedVariant = validateAndNormalizeVariant(
+    product,
+    selectedSize,
+    selectedColor
+  );
+
   let cart = await Cart.findOne({ user: userId });
   if (!cart) {
     cart = new Cart({ user: userId, items: [] });
   }
 
-  const existingIndex = cart.items.findIndex(
-    (item) => item.product.toString() === productId
+  const existingIndex = findCartItemIndex(
+    cart,
+    productId,
+    normalizedVariant.selectedSize,
+    normalizedVariant.selectedColor
   );
 
   const nextQuantity =
@@ -94,7 +199,10 @@ export async function addToCart(userId, { productId, quantity }) {
       ? cart.items[existingIndex].quantity + quantity
       : quantity;
 
-  if (nextQuantity > product.stock) {
+  const totalRequestedForProduct =
+    getOtherVariantQuantity(cart, productId, existingIndex) + nextQuantity;
+
+  if (totalRequestedForProduct > product.stock) {
     throw new AppError(
       `Insufficient stock. Available stock: ${product.stock}`,
       400
@@ -104,14 +212,23 @@ export async function addToCart(userId, { productId, quantity }) {
   if (existingIndex > -1) {
     cart.items[existingIndex].quantity = nextQuantity;
   } else {
-    cart.items.push({ product: productId, quantity: nextQuantity });
+    cart.items.push({
+      product: productId,
+      quantity: nextQuantity,
+      selectedSize: normalizedVariant.selectedSize,
+      selectedColor: normalizedVariant.selectedColor,
+    });
   }
 
   await cart.save();
   return formatCart(cart);
 }
 
-export async function updateCartItemQuantity(userId, productId, quantity) {
+export async function updateCartItemQuantity(
+  userId,
+  productId,
+  { quantity, selectedSize, selectedColor }
+) {
   assertValidObjectId(productId, 'product');
 
   const cart = await Cart.findOne({ user: userId });
@@ -119,8 +236,11 @@ export async function updateCartItemQuantity(userId, productId, quantity) {
     throw new AppError('Product not found in cart', 404);
   }
 
-  const existingIndex = cart.items.findIndex(
-    (item) => item.product.toString() === productId
+  const existingIndex = findCartItemIndex(
+    cart,
+    productId,
+    selectedSize,
+    selectedColor
   );
   if (existingIndex === -1) {
     throw new AppError('Product not found in cart', 404);
@@ -135,7 +255,11 @@ export async function updateCartItemQuantity(userId, productId, quantity) {
   if (!product.isActive) {
     throw new AppError('Product is not available', 400);
   }
-  if (quantity > product.stock) {
+
+  const totalRequestedForProduct =
+    getOtherVariantQuantity(cart, productId, existingIndex) + quantity;
+
+  if (totalRequestedForProduct > product.stock) {
     throw new AppError(
       `Insufficient stock. Available stock: ${product.stock}`,
       400
@@ -147,7 +271,11 @@ export async function updateCartItemQuantity(userId, productId, quantity) {
   return formatCart(cart);
 }
 
-export async function removeCartItem(userId, productId) {
+export async function removeCartItem(
+  userId,
+  productId,
+  { selectedSize, selectedColor } = {}
+) {
   assertValidObjectId(productId, 'product');
 
   const cart = await Cart.findOne({ user: userId });
@@ -155,15 +283,17 @@ export async function removeCartItem(userId, productId) {
     throw new AppError('Product not found in cart', 404);
   }
 
-  const initialLength = cart.items.length;
-  cart.items = cart.items.filter(
-    (item) => item.product.toString() !== productId
+  const existingIndex = findCartItemIndex(
+    cart,
+    productId,
+    selectedSize,
+    selectedColor
   );
-
-  if (cart.items.length === initialLength) {
+  if (existingIndex === -1) {
     throw new AppError('Product not found in cart', 404);
   }
 
+  cart.items.splice(existingIndex, 1);
   await cart.save();
   return formatCart(cart);
 }

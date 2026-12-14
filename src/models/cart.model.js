@@ -13,6 +13,16 @@ const cartItemSchema = new mongoose.Schema(
       min: [1, 'Quantity must be at least 1'],
       default: 1,
     },
+    selectedSize: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    selectedColor: {
+      type: String,
+      trim: true,
+      default: '',
+    },
   },
   { _id: false }
 );
