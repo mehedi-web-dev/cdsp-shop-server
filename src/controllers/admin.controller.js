@@ -6,6 +6,7 @@ import {
   updateCustomerStatusSchema,
 } from '../validators/admin.validator.js';
 import * as adminService from '../services/admin.service.js';
+import { uploadImageToImgBB } from '../services/imgbb.service.js';
 
 export async function getAdminProducts(req, res) {
   const query = adminProductQuerySchema.parse(req.query ?? {});
@@ -60,5 +61,15 @@ export async function updateCustomerStatus(req, res) {
     success: true,
     message: `Customer account ${isActive ? 'activated' : 'deactivated'} successfully`,
     data: { customer },
+  });
+}
+
+export async function uploadImage(req, res) {
+  const result = await uploadImageToImgBB(req.file);
+
+  res.status(200).json({
+    success: true,
+    message: 'Image uploaded successfully',
+    data: result,
   });
 }

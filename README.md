@@ -54,6 +54,7 @@ index.js
    - `CLIENT_URL` (default: `http://localhost:3000`)
    - `MONGODB_URI` (MongoDB connection string)
    - `JWT_SECRET` (secret key for signing JWT access tokens)
+   - `IMGBB_API_KEY` (ImgBB API key for admin image uploads)
 
 3. Run the server:
    - Development: `npm run dev`
@@ -94,3 +95,26 @@ npm run seed:dev
 - `GET /api/admin/customers` — List customer accounts (excluding password hashes) with search and pagination
 - `GET /api/admin/customers/:id` — Get a single customer's details
 - `PATCH /api/admin/customers/:id/status` — Activate or deactivate a customer account
+- `POST /api/admin/upload-image` — Upload an image (`multipart/form-data`, field name `image`, max 32 MB) to ImgBB
+
+#### Image Upload Example
+
+Request:
+```bash
+curl -X POST http://localhost:5000/api/admin/upload-image \
+  -H "Cookie: cdsp_token=<admin_jwt>" \
+  -F "image=@/path/to/product.png"
+```
+
+Response (`200 OK`):
+```json
+{
+  "success": true,
+  "message": "Image uploaded successfully",
+  "data": {
+    "url": "https://i.ibb.co/example/product.png",
+    "displayUrl": "https://i.ibb.co/example/product.png",
+    "imageName": "product.png"
+  }
+}
+```

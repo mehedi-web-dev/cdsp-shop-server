@@ -41,6 +41,17 @@ export function errorHandler(err, req, res, next) {
   } else if (err.name === 'JsonWebTokenError' || err.name === 'TokenExpiredError') {
     statusCode = 401;
     message = 'Invalid or expired token';
+  } else if (err.name === 'MulterError') {
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      statusCode = 413;
+      message = 'File size exceeds the 32 MB limit';
+    } else if (err.code === 'LIMIT_UNEXPECTED_FILE') {
+      statusCode = 400;
+      message = 'Unexpected file field. Use "image" field name.';
+    } else {
+      statusCode = 400;
+      message = err.message || 'File upload error';
+    }
   }
 
   const response = {
