@@ -1,18 +1,31 @@
 import jwt from 'jsonwebtoken';
 import User from '../models/user.model.js';
 import { AppError } from '../utils/appError.js';
+import { getAuthCookieName } from '../utils/cookie.js';
 
-/**
- * Verifies the Bearer JWT access token and attaches the active user to req.user.
- */
-export async function protect(req, res, next) {
-  const authHeader = req.headers.authorization;
-
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    throw new AppError('Authentication required', 401);
+function extractToken(req) {
+  const cookieToken = req.cookies?.[getAuthCookieName()];
+  if (cookieToken && typeof cookieToken === 'string') {
+    return cookieToken.trim();
   }
 
-  const token = authHeader.slice(7).trim();
+  const authHeader = req.headers.authorization;
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    const bearerToken = authHeader.slice(7).trim();
+    if (bearerToken) {
+      return bearerToken;
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Verifies the JWT from HttpOnly cookie (or Bearer fallback) and attaches the active user to req.user.
+ */
+export async function protect(req, res, next) {
+  const token = extractToken(req);
+
   if (!token) {
     throw new AppError('Authentication required', 401);
   }
