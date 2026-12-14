@@ -53,6 +53,13 @@ export const adminCustomerQuerySchema = z.object({
     .default('newest'),
 });
 
+export const productIdParamSchema = z.object({
+  id: z
+    .string({ error: 'Product ID is required' })
+    .trim()
+    .regex(objectIdRegex, 'Invalid product ID'),
+});
+
 export const customerIdParamSchema = z.object({
   id: z
     .string({ error: 'Customer ID is required' })

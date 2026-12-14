@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import {
   getAdminProducts,
+  getAdminProductById,
   getAdminCategories,
   getCustomers,
   getCustomerById,
@@ -15,6 +16,7 @@ const router = Router();
 router.use(protect, authorize('admin'));
 
 router.get('/products', getAdminProducts);
+router.get('/products/:id', getAdminProductById);
 router.get('/categories', getAdminCategories);
 
 router.get('/customers', getCustomers);

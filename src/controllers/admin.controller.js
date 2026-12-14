@@ -3,6 +3,7 @@ import {
   adminCustomerQuerySchema,
   adminProductQuerySchema,
   customerIdParamSchema,
+  productIdParamSchema,
   updateCustomerStatusSchema,
 } from '../validators/admin.validator.js';
 import * as adminService from '../services/admin.service.js';
@@ -15,6 +16,16 @@ export async function getAdminProducts(req, res) {
   res.status(200).json({
     success: true,
     data: result,
+  });
+}
+
+export async function getAdminProductById(req, res) {
+  const { id } = productIdParamSchema.parse(req.params);
+  const product = await adminService.getAdminProductById(id);
+
+  res.status(200).json({
+    success: true,
+    data: { product },
   });
 }
 
