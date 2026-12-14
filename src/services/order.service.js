@@ -55,10 +55,7 @@ async function restoreOrderStock(orderItems, session) {
   }
 }
 
-export async function createOrderFromCart(
-  userId,
-  { shippingAddress, paymentMethod }
-) {
+export async function createOrderFromCart(userId, { shippingAddress }) {
   return runInTransaction(async (session) => {
     const cartQuery = Cart.findOne({ user: userId });
     if (session) cartQuery.session(session);
@@ -125,7 +122,7 @@ export async function createOrderFromCart(
           user: userId,
           orderItems,
           shippingAddress,
-          paymentMethod,
+          paymentMethod: 'COD',
           paymentStatus: 'pending',
           orderStatus: 'pending',
           subtotal,
@@ -282,10 +279,7 @@ export async function updateOrderStatus(orderId, newStatus) {
   });
 }
 
-export async function updatePaymentStatus(
-  orderId,
-  { paymentStatus, transactionId }
-) {
+export async function updatePaymentStatus(orderId, { paymentStatus }) {
   assertValidObjectId(orderId, 'order');
 
   const order = await Order.findById(orderId);
@@ -293,10 +287,14 @@ export async function updatePaymentStatus(
     throw new AppError('Order not found', 404);
   }
 
-  order.paymentStatus = paymentStatus;
-  if (transactionId !== undefined) {
-    order.transactionId = transactionId;
+  if (paymentStatus === 'paid' && order.orderStatus !== 'delivered') {
+    throw new AppError(
+      'COD payment can only be marked as paid after delivery and cash collection',
+      400
+    );
   }
+
+  order.paymentStatus = paymentStatus;
   if (paymentStatus === 'paid' && !order.paidAt) {
     order.paidAt = new Date();
   }

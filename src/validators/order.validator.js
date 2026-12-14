@@ -43,9 +43,11 @@ export const shippingAddressSchema = z.object({
 
 export const checkoutSchema = z.object({
   shippingAddress: shippingAddressSchema,
-  paymentMethod: z.enum(['COD', 'SSLCommerz'], {
-    error: 'Payment method must be COD or SSLCommerz',
-  }),
+  paymentMethod: z
+    .enum(['COD'], {
+      error: 'Only Cash on Delivery (COD) is supported',
+    })
+    .default('COD'),
 });
 
 export const orderIdParamSchema = z.object({
@@ -66,7 +68,6 @@ export const updatePaymentStatusSchema = z.object({
   paymentStatus: z.enum(['pending', 'paid', 'failed', 'refunded'], {
     error: 'Invalid payment status',
   }),
-  transactionId: z.string().trim().max(120).optional(),
 });
 
 export const orderQuerySchema = z.object({

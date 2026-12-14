@@ -65,7 +65,8 @@ const orderSchema = new mongoose.Schema(
     },
     paymentMethod: {
       type: String,
-      enum: ['COD', 'SSLCommerz'],
+      enum: ['COD'],
+      default: 'COD',
       required: true,
     },
     paymentStatus: {
@@ -106,11 +107,6 @@ const orderSchema = new mongoose.Schema(
       type: Number,
       required: true,
       min: [0, 'Total amount cannot be negative'],
-    },
-    transactionId: {
-      type: String,
-      trim: true,
-      default: null,
     },
     paidAt: {
       type: Date,
