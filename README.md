@@ -59,12 +59,38 @@ index.js
    - Development: `npm run dev`
    - Production: `npm start`
 
+### Initial Admin Provisioning
+
+Public registration always creates `customer` accounts. To provision an initial `admin` account safely:
+
+```bash
+ADMIN_NAME="Store Admin" ADMIN_EMAIL="admin@example.com" ADMIN_PASSWORD="your-strong-password" npm run seed:admin
+```
+
+Or run `npm run seed:admin` interactively in a terminal. Duplicate email creation is refused, and passwords are never logged.
+
+### Development Seed Data
+
+To populate sample categories, active products, and inactive products (safe to run multiple times; never deletes existing records; disabled when `NODE_ENV=production`):
+
+```bash
+npm run seed:dev
+```
+
 ## API Endpoints
 
 ### Health
 - `GET /api/health` — Returns `{ "success": true, "message": "CDSP Shop API is running" }`
 
 ### Authentication
-- `POST /api/auth/register` — Register a new customer account
-- `POST /api/auth/login` — Authenticate and receive a JWT access token
-- `GET /api/auth/me` — Get the authenticated user's profile (`Authorization: Bearer <token>`)
+- `POST /api/auth/register` — Register a new customer account (sets HttpOnly JWT cookie)
+- `POST /api/auth/login` — Authenticate and set HttpOnly JWT cookie
+- `POST /api/auth/logout` — Clear authentication cookie
+- `GET /api/auth/me` — Get the authenticated user's profile
+
+### Admin Management (Admin role required)
+- `GET /api/admin/products` — List active and inactive products with search, category, price, status, pagination, and sorting
+- `GET /api/admin/categories` — List active and inactive categories with search, status, pagination, and sorting
+- `GET /api/admin/customers` — List customer accounts (excluding password hashes) with search and pagination
+- `GET /api/admin/customers/:id` — Get a single customer's details
+- `PATCH /api/admin/customers/:id/status` — Activate or deactivate a customer account

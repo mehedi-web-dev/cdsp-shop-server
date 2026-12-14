@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "node --watch index.js",
     "start": "node index.js",
+    "seed:admin": "node src/scripts/create-admin.js",
+    "seed:dev": "node src/scripts/seed-dev.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
