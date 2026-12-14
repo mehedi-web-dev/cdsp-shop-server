@@ -4,6 +4,7 @@ import Product from '../models/product.model.js';
 import User from '../models/user.model.js';
 import { AppError } from '../utils/appError.js';
 import { escapeRegex } from '../utils/slugify.js';
+import { applyProductAttributeFilters } from '../utils/productFilter.js';
 
 const PRODUCT_SORT_MAP = {
   newest: { createdAt: -1 },
@@ -32,7 +33,6 @@ const SAFE_CUSTOMER_FIELDS = 'name email phone role isActive createdAt updatedAt
 
 export async function listAdminProducts(query) {
   const {
-    search,
     category,
     minPrice,
     maxPrice,
@@ -55,9 +55,7 @@ export async function listAdminProducts(query) {
   if (isFeatured !== undefined) {
     filter.isFeatured = isFeatured;
   }
-  if (search) {
-    filter.name = { $regex: escapeRegex(search), $options: 'i' };
-  }
+  applyProductAttributeFilters(filter, query);
 
   if (category) {
     if (mongoose.isValidObjectId(category)) {
@@ -80,12 +78,6 @@ export async function listAdminProducts(query) {
       }
       filter.category = matchedCategory._id;
     }
-  }
-
-  if (minPrice !== undefined || maxPrice !== undefined) {
-    filter.price = {};
-    if (minPrice !== undefined) filter.price.$gte = minPrice;
-    if (maxPrice !== undefined) filter.price.$lte = maxPrice;
   }
 
   const skip = (page - 1) * limit;

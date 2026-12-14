@@ -4,9 +4,9 @@ import Product from '../models/product.model.js';
 import { AppError } from '../utils/appError.js';
 import {
   assertValidObjectId,
-  escapeRegex,
   generateSlug,
 } from '../utils/slugify.js';
+import { applyProductAttributeFilters } from '../utils/productFilter.js';
 
 const SORT_MAP = {
   newest: { createdAt: -1 },
@@ -18,17 +18,14 @@ const SORT_MAP = {
 };
 
 export async function listProducts(query) {
-  const { search, category, minPrice, maxPrice, page, limit, sort } = query;
+  const { category, minPrice, maxPrice, page, limit, sort } = query;
 
   if (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice) {
     throw new AppError('minPrice cannot be greater than maxPrice', 400);
   }
 
   const filter = { isActive: true };
-
-  if (search) {
-    filter.name = { $regex: escapeRegex(search), $options: 'i' };
-  }
+  applyProductAttributeFilters(filter, query);
 
   if (category) {
     if (mongoose.isValidObjectId(category)) {
@@ -52,12 +49,6 @@ export async function listProducts(query) {
       }
       filter.category = matchedCategory._id;
     }
-  }
-
-  if (minPrice !== undefined || maxPrice !== undefined) {
-    filter.price = {};
-    if (minPrice !== undefined) filter.price.$gte = minPrice;
-    if (maxPrice !== undefined) filter.price.$lte = maxPrice;
   }
 
   const skip = (page - 1) * limit;

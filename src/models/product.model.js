@@ -67,6 +67,29 @@ const productSchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
+    sizes: {
+      type: [String],
+      default: [],
+    },
+    colors: {
+      type: [String],
+      default: [],
+    },
+    gender: {
+      type: String,
+      enum: ['', 'men', 'women', 'unisex', 'youth'],
+      default: '',
+    },
+    productType: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    material: {
+      type: String,
+      trim: true,
+      default: '',
+    },
     isFeatured: {
       type: Boolean,
       default: false,

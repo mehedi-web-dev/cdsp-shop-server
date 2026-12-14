@@ -10,6 +10,11 @@ const optionalBooleanString = z
 export const adminProductQuerySchema = z.object({
   search: z.string().trim().optional(),
   category: z.string().trim().optional(),
+  productType: z.string().trim().optional(),
+  tag: z.string().trim().optional(),
+  size: z.string().trim().optional(),
+  brand: z.string().trim().optional(),
+  gender: z.enum(['men', 'women', 'unisex', 'youth']).optional(),
   minPrice: z.coerce.number().min(0, 'minPrice cannot be negative').optional(),
   maxPrice: z.coerce.number().min(0, 'maxPrice cannot be negative').optional(),
   isActive: optionalBooleanString,

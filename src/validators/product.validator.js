@@ -47,6 +47,11 @@ const productBaseSchema = z.object({
     .regex(objectIdRegex, 'Invalid category ID'),
   brand: z.string().trim().max(100).optional(),
   tags: z.array(z.string().trim().min(1)).optional(),
+  sizes: z.array(z.string().trim().min(1).max(30)).optional(),
+  colors: z.array(z.string().trim().min(1).max(50)).optional(),
+  gender: z.enum(['', 'men', 'women', 'unisex', 'youth']).optional(),
+  productType: z.string().trim().max(100).optional(),
+  material: z.string().trim().max(100).optional(),
   isFeatured: z.boolean().optional(),
   isActive: z.boolean().optional(),
 });
@@ -79,6 +84,11 @@ export const updateProductSchema = productBaseSchema
 export const productQuerySchema = z.object({
   search: z.string().trim().optional(),
   category: z.string().trim().optional(),
+  productType: z.string().trim().optional(),
+  tag: z.string().trim().optional(),
+  size: z.string().trim().optional(),
+  brand: z.string().trim().optional(),
+  gender: z.enum(['men', 'women', 'unisex', 'youth']).optional(),
   minPrice: z.coerce.number().min(0, 'minPrice cannot be negative').optional(),
   maxPrice: z.coerce.number().min(0, 'maxPrice cannot be negative').optional(),
   page: z.coerce.number().int().min(1).default(1),

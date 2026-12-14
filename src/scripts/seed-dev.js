@@ -27,6 +27,13 @@ const SAMPLE_CATEGORIES = [
     isActive: true,
   },
   {
+    name: 'Sports & Fitness',
+    slug: 'sports-fitness',
+    description: 'Football gear, sportswear, training equipment, and accessories.',
+    image: 'https://images.unsplash.com/photo-1579952363873-27f3bade9f55?w=800',
+    isActive: true,
+  },
+  {
     name: 'Seasonal Clearance',
     slug: 'seasonal-clearance',
     description: 'Archived seasonal catalog (inactive for public storefront).',
