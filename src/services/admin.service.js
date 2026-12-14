@@ -104,10 +104,9 @@ export async function listAdminProducts(query) {
 }
 
 export async function getAdminProductById(productId) {
-  const product = await Product.findById(productId).populate(
-    'category',
-    'name slug isActive'
-  );
+  const product = await Product.findById(productId)
+    .populate('category', 'name slug isActive')
+    .populate('relatedProducts', 'name slug sku price images isActive');
 
   if (!product) {
     throw new AppError('Product not found', 404);

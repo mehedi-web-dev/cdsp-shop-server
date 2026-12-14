@@ -1,6 +1,7 @@
 import {
   createProductSchema,
   productQuerySchema,
+  relatedProductsQuerySchema,
   updateProductSchema,
 } from '../validators/product.validator.js';
 import * as productService from '../services/product.service.js';
@@ -30,6 +31,19 @@ export async function getProductBySlug(req, res) {
   res.status(200).json({
     success: true,
     data: { product },
+  });
+}
+
+export async function getRelatedProducts(req, res) {
+  const { limit } = relatedProductsQuerySchema.parse(req.query ?? {});
+  const products = await productService.getRelatedProducts(
+    req.params.id,
+    limit
+  );
+
+  res.status(200).json({
+    success: true,
+    data: { products },
   });
 }
 

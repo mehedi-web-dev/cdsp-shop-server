@@ -52,6 +52,15 @@ const productBaseSchema = z.object({
   gender: z.enum(['', 'men', 'women', 'unisex', 'youth']).optional(),
   productType: z.string().trim().max(100).optional(),
   material: z.string().trim().max(100).optional(),
+  relatedProducts: z
+    .array(
+      z
+        .string()
+        .trim()
+        .regex(objectIdRegex, 'Invalid related product ID')
+    )
+    .max(20, 'At most 20 related products can be selected')
+    .optional(),
   isFeatured: z.boolean().optional(),
   isActive: z.boolean().optional(),
 });
@@ -103,4 +112,8 @@ export const productQuerySchema = z.object({
       'name_desc',
     ])
     .default('newest'),
+});
+
+export const relatedProductsQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(20).default(8),
 });

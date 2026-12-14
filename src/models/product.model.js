@@ -90,6 +90,10 @@ const productSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
+    relatedProducts: {
+      type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Product' }],
+      default: [],
+    },
     isFeatured: {
       type: Boolean,
       default: false,

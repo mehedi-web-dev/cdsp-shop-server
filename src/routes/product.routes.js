@@ -2,6 +2,7 @@ import { Router } from 'express';
 import {
   getProducts,
   getFeaturedProducts,
+  getRelatedProducts,
   getProductBySlug,
   createProduct,
   updateProduct,
@@ -13,6 +14,7 @@ const router = Router();
 
 router.get('/', getProducts);
 router.get('/featured', getFeaturedProducts);
+router.get('/:id/related', getRelatedProducts);
 router.get('/:slug', getProductBySlug);
 
 router.post('/', protect, authorize('admin'), createProduct);
